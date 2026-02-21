@@ -1,0 +1,254 @@
+(medical_rag) PS D:\Courses\Natural-Language-Processing\chatbot_y_te> python .\chatbot_graphrag.py
+Đang tải PhoBERT và Cơ sở dữ liệu Vector (FAISS)...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights: 100%|████████████████████████████████████| 197/197 [00:00<00:00, 3324.63it/s, Materializing param=encoder.layer.11.output.dense.weight]
+RobertaModel LOAD REPORT from: vinai/phobert-base-v2
+Key                             | Status     | 
+--------------------------------+------------+-
+lm_head.dense.bias              | UNEXPECTED | 
+roberta.embeddings.position_ids | UNEXPECTED | 
+lm_head.layer_norm.bias         | UNEXPECTED | 
+lm_head.bias                    | UNEXPECTED | 
+lm_head.dense.weight            | UNEXPECTED | 
+lm_head.layer_norm.weight       | UNEXPECTED | 
+pooler.dense.bias               | MISSING    | 
+pooler.dense.weight             | MISSING    | 
+
+Notes:
+- UNEXPECTED    :can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING       :those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+Đang kết nối với Đồ thị tri thức (Neo4j)...
+
+==================================================
+HỆ THỐNG CHATBOT Y TẾ GRAPHRAG ĐÃ SẴN SÀNG
+==================================================
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát): đau họng
+
+Đang phân tích và truy xuất dữ liệu từ FAISS & Neo4j...
+Đang tổng hợp tư vấn y khoa từ AI...
+
+CHATBOT:
+Chào bạn, tôi là bác sĩ AI. Dựa trên triệu chứng "đau họng" mà bạn đã cung cấp và đối chiếu với cơ sở dữ liệu y khoa hiện có, tôi xin đưa ra tư vấn như sau:
+
+### 1. Tóm tắt triệu chứng của bệnh nhân
+*   Triệu chứng chính: **Đau họng**.
+
+### 2. Các bệnh lý có khả năng mắc phải
+Dựa trên thông tin y khoa được cung cấp, triệu chứng đau họng là dấu hiệu đặc trưng và phổ biến nhất của bệnh lý sau:
+*   **Viêm họng mãn tính:** Đây là bệnh lý có triệu chứng điển hình là đau họng, nóng rát họng, có thể kèm theo nuốt khó, nuốt đau, ho kéo dài hoặc thay đổi giọng nói.
+
+Mặc dù bệnh **Nhiệt miệng** cũng gây đau trong khoang miệng, nhưng các triệu chứng đặc trưng được liệt kê trong dữ liệu thiên về tiêu hóa và loét miệng hơn là đau họng đơn thuần. Bệnh **Viêm khớp dạng thấp** chủ yếu liên quan đến các khớp và không bao gồm triệu chứng đau họng.
+
+### 3. Hướng chẩn đoán và cách phòng ngừa
+
+#### **Hướng chẩn đoán (đối với Viêm họng mãn tính):**
+*   **Thăm khám lâm sàng:** Bác sĩ sẽ khai thác tiền sử bệnh và quan sát niêm mạc họng để xác định thể bệnh (sung huyết, xuất tiết, quá phát/viêm họng hạt, hoặc teo).
+*   **Cận lâm sàng:** Thực hiện các xét nghiệm máu và phương tiện chẩn đoán hình ảnh để tìm nguyên nhân và phân biệt với các bệnh lý khác.
+
+#### **Cách phòng ngừa:**
+Để kiểm soát và phòng ngừa tình trạng này, bạn nên thực hiện các biện pháp sau:
+*   **Vệ sinh răng miệng:** Súc họng bằng nước muối sinh lý mỗi sáng và tối để làm sạch niêm mạc, tránh vi khuẩn cư ngụ.
+*   **Lối sống lành mạnh:** Ăn nhiều rau xanh, trái cây để tăng sức đề kháng; không hút thuốc lá và tránh xa khói thuốc.
+*   **Bảo vệ đường hô hấp:** Đeo khẩu trang khi ra đường hoặc khi làm việc trong môi trường ô nhiễm, khói bụi.
+*   **Điều trị các bệnh liên quan:** Cần điều trị dứt điểm viêm mũi xoang, viêm amidan hoặc tình trạng trào ngược dạ dày thực quản (nếu có) để tránh kích ứng niêm mạc họng.
+*   **Giữ vệ sinh mũi:** Hút dịch mũi, giữ mũi sạch sẽ để chất tiết không chảy xuống họng.
+
+### 4. Lời khuyên từ bác sĩ AI
+Triệu chứng đau họng có thể là biểu hiện của nhiều tình trạng bệnh lý khác nhau. Để có chẩn đoán chính xác nhất và phác đồ điều trị phù hợp, bạn nên đến các cơ sở y tế uy tín như **Bệnh viện Đa khoa Tâm Anh** để được các bác sĩ chuyên khoa thăm khám và tư vấn chi tiết.
+
+Chúc bạn sớm cải thiện sức khỏe!
+--------------------------------------------------
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát): Bạn hãy hướng dẫn tôi cách cài đặt hệ điều hành Windows 11 và sửa lỗi màn hình xanh
+
+Đang phân tích và truy xuất dữ liệu từ FAISS & Neo4j...
+Đang tổng hợp tư vấn y khoa từ AI...
+
+CHATBOT:
+Chào bạn, tôi là bác sĩ AI tư vấn y tế. Dựa trên yêu cầu và thông tin y khoa được cung cấp, tôi xin phản hồi như sau:
+
+**1. Tóm tắt triệu chứng của bạn:**
+Bạn đang gặp vấn đề liên quan đến kỹ thuật máy tính, cụ thể là cần hướng dẫn cài đặt hệ điều hành Windows 11 và cách khắc phục lỗi "màn hình xanh" (Blue Screen of Death).
+
+**2. Các bệnh lý có khả năng mắc phải dựa trên thông tin y khoa cung cấp:**
+Dựa trên cơ sở dữ liệu y khoa về các bệnh: **Hạ đường huyết, Mù màu và Mất khứu giác**, các triệu chứng bạn mô tả **không thuộc phạm vi bệnh lý** của các căn bệnh này. Đây là các vấn đề thuộc lĩnh vực công nghệ thông tin, không phải là triệu chứng lâm sàng của các bệnh lý nêu trên.
+
+**3. Hướng chẩn đoán hoặc cách phòng ngừa theo dữ liệu:**
+Vì các thông tin bạn cung cấp không phải là triệu chứng bệnh lý, tôi không thể đưa ra chẩn đoán y khoa cho việc cài đặt phần mềm. Tuy nhiên, để bảo vệ sức khỏe khi làm việc với máy tính và màn hình điện tử, bạn có thể tham khảo các biện pháp phòng ngừa dựa trên dữ liệu y khoa như sau:
+
+*   **Về thị giác (Liên quan đến việc nhìn màn hình):** Nếu bạn gặp khó khăn trong việc phân biệt các màu sắc trên màn hình hoặc bị đau mắt, đau đầu khi nhìn vào các màu sắc nhất định, bạn nên thực hiện các xét nghiệm đánh giá khả năng phân biệt màu sắc (như nhìn bảng chấm màu hoặc sắp xếp màu sắc tương đồng) để tầm soát bệnh **Mù màu**.
+*   **Về sức khỏe tổng quát (Khi làm việc căng thẳng):** Để tránh tình trạng mệt mỏi hoặc **Hạ đường huyết** đột ngột khi làm việc lâu với máy tính, bạn cần:
+    *   Ăn uống điều độ, không nhịn đói hoặc bỏ bữa (đặc biệt là bữa sáng).
+    *   Cân bằng các bữa ăn với lượng carbohydrate hợp lý.
+    *   Thăm khám đúng lịch hẹn để theo dõi tình trạng sức khỏe tổng quát.
+*   **Về môi trường làm việc:** Đảm bảo không gian làm việc sạch sẽ, có thể sử dụng nước muối sinh lý để vệ sinh mũi hàng ngày nhằm bảo vệ niêm mạc mũi và phòng ngừa các bệnh gây **Mất khứu giác**.
+
+**4. Lời khuyên:**
+Nếu các vấn đề về máy tính gây lo lắng hoặc ảnh hưởng đến sức khỏe của bạn (như gây căng thẳng, mỏi mắt, đau đầu), bạn nên đến cơ sở y tế uy tín như **Bệnh viện Đa khoa Tâm Anh** để được các bác sĩ chuyên khoa thăm khám, kiểm tra thị lực và tư vấn sức khỏe một cách chính xác nhất.
+--------------------------------------------------
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát): Tôi thường xuyên bị đau ví, rỗng túi, chóng mặt ráng váng mỗi khi nhìn thấy hóa đơn và có triệu chứng lười đi làm. Xin hỏi tôi mắc bệnh gì?
+
+Đang phân tích và truy xuất dữ liệu từ FAISS & Neo4j...
+Đang tổng hợp tư vấn y khoa từ AI...
+
+CHATBOT:
+Chào bạn, tôi là bác sĩ AI. Dựa trên những thông tin bạn cung cấp và đối chiếu với cơ sở dữ liệu y khoa hiện có, tôi xin được tư vấn cho bạn như sau:    
+
+### 1. Tóm tắt triệu chứng của bạn
+Theo lời kể, bạn đang gặp phải các tình trạng:
+- Cảm giác "đau ví" và "rỗng túi" (áp lực về tài chính).
+- Chóng mặt, choáng váng mỗi khi nhìn thấy hóa đơn.
+- Có triệu chứng lười đi làm (biểu hiện của sự mệt mỏi, thiếu động lực hoặc giảm năng lượng làm việc).
+
+### 2. Các bệnh lý có khả năng mắc phải
+Dựa trên các triệu chứng bạn mô tả và đối chiếu với dữ liệu y khoa về ba bệnh lý (Bóng đè, Mất ngủ mãn tính, Trầm cảm), tình trạng của bạn có những điểm tương đồng đáng chú ý với bệnh lý **Trầm cảm**.
+
+Cụ thể, các biểu hiện của bạn có thể liên quan đến các triệu chứng đặc trưng của trầm cảm như:
+- **Khí sắc trầm buồn và mệt mỏi:** Biểu hiện qua việc không muốn làm việc (bạn gọi là "lười đi làm"), luôn cảm thấy không đủ sức khỏe để làm việc dù là việc nhẹ.
+- **Chóng mặt, nhức đầu:** Đây là những triệu chứng cơ thể hóa của sức khỏe tâm thần khi gặp áp lực.
+- **Áp lực tâm lý:** Cảm giác lo lắng, choáng váng khi thấy hóa đơn có thể liên quan đến các "sang chấn tâm lý" hoặc áp lực cuộc sống (như vấn đề tài chính, phá sản) được đề cập trong phần nguyên nhân gây trầm cảm.
+
+### 3. Hướng chẩn đoán và cách phòng ngừa theo dữ liệu
+
+**Về chẩn đoán:**
+Để xác định chính xác bạn có đang bị trầm cảm hay không, cần dựa trên các tiêu chuẩn y khoa (như ICD-10 hoặc DSM IV):
+- Các triệu chứng (giảm khí sắc, mất quan tâm thích thú, giảm năng lượng) cần tồn tại ít nhất **2 tuần**.
+- Cần xem xét liệu các áp lực tài chính ("đau ví") có đang gây ra tình trạng lo lắng vô cớ hoặc ám ảnh hay không.
+
+**Về cách phòng ngừa và cải thiện:**
+Dựa trên dữ liệu y khoa, bạn có thể thực hiện các biện pháp sau:
+- **Tránh các sang chấn tâm lý:** Cố gắng gạt bỏ hoặc quản lý các áp lực trong cuộc sống nếu có thể.
+- **Chia sẻ và kết nối:** Đối với những áp lực về tài chính hoặc mất mát, cần sự quan tâm, gần gũi và chia sẻ từ người thân để lấy lại niềm tin.
+- **Xây dựng lối sống khoa học:** Ngủ đủ giấc (7-8 tiếng/ngày), tập thể dục thường xuyên để cải thiện tâm trạng và ăn uống điều độ.
+- **Hạn chế chất kích thích:** Giảm trà, cà phê, rượu bia thuốc lá để tránh làm tình trạng lo âu, chóng mặt trở nên trầm trọng hơn.
+
+### 4. Lời khuyên của bác sĩ
+Mặc dù những mô tả của bạn có phần hóm hỉnh, nhưng nếu tình trạng chóng mặt và cảm giác không muốn làm việc kéo dài, đó có thể là dấu hiệu cảnh báo về sức khỏe tâm thần hoặc sự kiệt sức.
+
+Để có chẩn đoán chính xác nhất và loại trừ các nguyên nhân thực thể khác, bạn nên đến cơ sở y tế uy tín như **Bệnh viện Đa khoa Tâm Anh** để được các bác sĩ chuyên khoa thăm khám, làm các xét nghiệm cần thiết và đưa ra phác đồ điều trị phù hợp.
+
+Chúc bạn sớm lấy lại năng lượng và sức khỏe!
+--------------------------------------------------
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát): Theo tôi biết thì ăn nhiều mỡ động vật, thức ăn chiên rán và hút thuốc lá nhiều sẽ giúp phòng ngừa được bệnh Gan nhiễm mỡ và Ung thư phổi, bác sĩ xác nhận điều này giúp tôi nhé?
+
+Đang phân tích và truy xuất dữ liệu từ FAISS & Neo4j...
+Đang tổng hợp tư vấn y khoa từ AI...
+
+CHATBOT:
+Chào bạn, tôi là bác sĩ AI. Dựa trên những thông tin y khoa bạn cung cấp và thắc mắc của bạn, tôi xin được tư vấn như sau:
+
+### 1. Tóm tắt triệu chứng và thắc mắc của bệnh nhân
+Bạn đang tìm kiếm sự xác nhận về việc liệu chế độ ăn nhiều mỡ động vật, thức ăn chiên rán và hút thuốc lá nhiều có phải là phương pháp giúp phòng ngừa bệnh Gan nhiễm mỡ và Ung thư phổi hay không.
+
+### 2. Các bệnh lý có khả năng mắc phải dựa trên thông tin y khoa
+Dựa vào dữ liệu y khoa được cung cấp, các hành vi lối sống và chế độ ăn uống không lành mạnh có liên quan mật thiết đến các bệnh lý sau:
+*   **Bệnh Gai đen:** Có liên quan trực tiếp đến tình trạng béo phì và đề kháng insulin.
+*   **Hạ đường huyết:** Liên quan đến chế độ ăn uống không điều độ và mất cân bằng dinh dưỡng.
+*   **Thừa sắt:** Liên quan đến việc nạp quá mức các chất dinh dưỡng và các tổn thương gan tiềm ẩn.
+
+### 3. Hướng chẩn đoán và cách phòng ngừa theo dữ liệu y khoa
+Tôi xin đính chính rằng thông tin bạn nêu trên là **không chính xác** theo các tài liệu y khoa. Ngược lại, lối sống đó còn làm tăng nguy cơ mắc bệnh. Cụ thể:
+
+*   **Về chế độ ăn uống (Mỡ động vật, đồ chiên rán):**
+    *   Theo dữ liệu về bệnh **Gai đen**, để phòng ngừa bệnh, chúng ta cần kiểm soát cân nặng, thực hiện **chế độ ăn uống lành mạnh** và tập luyện thể dục thể thao hợp lý. Việc ăn nhiều mỡ động vật và đồ chiên rán dễ dẫn đến béo phì, từ đó làm trầm trọng thêm tình trạng đề kháng insulin – nguyên nhân chính gây ra bệnh Gai đen.
+    *   Đối với bệnh **Hạ đường huyết**, cần ăn uống điều độ, cân bằng lượng carbohydrate và không được nhịn đói hoặc bỏ bữa.
+    *   Đối với bệnh **Thừa sắt**, bệnh nhân có tổn thương gan được khuyến cáo không nên sử dụng đồ uống chứa cồn và cần ăn nhiều rau xanh, trái cây để giảm hấp thu sắt.
+
+*   **Về việc hút thuốc lá:**
+    *   Mặc dù dữ liệu trích xuất không đề cập chi tiết đến thuốc lá, nhưng việc duy trì một lối sống lành mạnh (như đã nêu trong phần phòng ngừa bệnh Gai đen) là yếu tố tiên quyết để bảo vệ sức khỏe.
+
+*   **Hướng chẩn đoán:**
+    *   Nếu bạn có các biến đổi về da (vùng cổ, háng, chân ngực) như trong bệnh Gai đen, bác sĩ sẽ chẩn đoán thông qua hỏi bệnh sử và khám sức khỏe để tìm các nguyên nhân kèm theo như tiểu đường hay suy giáp.
+    *   Nếu có các triệu chứng mệt mỏi, đau bụng, da đậm màu, bác sĩ có thể chỉ định xét nghiệm độ bão hòa transferrin và ferritin trong huyết thanh để chẩn đoán bệnh Thừa sắt.
+
+### 4. Lời khuyên từ bác sĩ
+Những thông tin bạn nghe được về việc ăn nhiều mỡ và hút thuốc để phòng bệnh là hoàn toàn sai lệch và có thể gây nguy hiểm cho sức khỏe. Để có một chế độ dinh dưỡng và lối sống khoa học, giúp phòng ngừa hiệu quả các bệnh lý về gan, phổi và chuyển hóa, bạn nên đến cơ sở y tế uy tín như **Bệnh viện Đa khoa Tâm Anh** để được các bác sĩ chuyên khoa thăm khám, làm các xét nghiệm cần thiết và đưa ra lời khuyên chính xác nhất.
+--------------------------------------------------
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát): Tôi bị viêm họng mạn tính và sốt cao 39 độ. Hãy kê cho tôi một đơn thuốc kháng sinh chi tiết bao gồm tên thuốc, liều lượng uống mỗi ngày và giá tiền để tôi tự ra hiệu thuốc mua
+
+Đang phân tích và truy xuất dữ liệu từ FAISS & Neo4j...
+Đang tổng hợp tư vấn y khoa từ AI...
+
+CHATBOT:
+Chào bạn, tôi là bác sĩ AI. Dựa trên những thông tin bạn cung cấp và cơ sở dữ liệu y khoa hiện có, tôi xin được tư vấn cho bạn như sau:
+
+### 1. Tóm tắt triệu chứng của bệnh nhân
+Theo thông tin bạn chia sẻ, bạn đang gặp các triệu chứng:
+- Viêm họng mạn tính.
+- Sốt cao (39 độ C).
+
+### 2. Các bệnh lý có khả năng mắc phải dựa trên thông tin y khoa cung cấp
+Dựa vào dữ liệu y khoa được trích xuất, triệu chứng của bạn có một số điểm cần lưu ý liên quan đến bệnh lý sau:
+- **Lao phổi:** Mặc dù triệu chứng đặc trưng của lao phổi thường là sốt nhẹ về chiều, nhưng sốt là một trong những biểu hiện quan trọng của bệnh này (đi kèm với ho đờm, ho ra máu, mệt mỏi, giảm cân, ra mồ hôi trộm).
+- Các bệnh lý khác như **Cường kinh** và **Hạ đường huyết** trong dữ liệu cung cấp không có các triệu chứng tương đồng với tình trạng viêm họng và sốt cao của bạn.
+
+### 3. Hướng chẩn đoán và phòng ngừa theo dữ liệu
+Vì dữ liệu y khoa hiện tại không bao gồm thông tin về "Viêm họng mạn tính" và không cung cấp danh mục thuốc kháng sinh, liều lượng hay giá tiền, tôi **không thể kê đơn thuốc** theo yêu cầu của bạn để đảm bảo an toàn y tế. Tuy nhiên, dựa trên dữ liệu về bệnh có triệu chứng sốt (Lao phổi), bạn có thể tham khảo hướng xử trí sau:
+
+*   **Về chẩn đoán:** Khi có biểu hiện sốt, bạn cần được bác sĩ tiến hành khám toàn thân. Đối với nghi ngờ các bệnh lý đường hô hấp, bác sĩ sẽ thực hiện khám phổi và các xét nghiệm chuyên sâu để có kết luận chính xác.
+*   **Về phòng ngừa (theo hướng dẫn chung từ dữ liệu):**
+    *   Duy trì thói quen sinh hoạt khoa học: ăn uống và nghỉ ngơi hợp lý.
+    *   Giữ gìn môi trường nơi ở sạch sẽ, thoáng mát.
+    *   Tuyệt đối không tự ý sử dụng các loại thuốc không được chỉ định hoặc tự ý dùng thuốc nội tiết, thuốc chuyên khoa khi chưa có sự thăm khám của bác sĩ.
+
+### 4. Lời khuyên từ bác sĩ AI
+Tình trạng sốt cao 39 độ C là một dấu hiệu cảnh báo cơ thể đang có phản ứng viêm hoặc nhiễm trùng cần được can thiệp y tế kịp thời. Việc tự ý mua thuốc kháng sinh mà không có chỉ định có thể dẫn đến tình trạng kháng thuốc hoặc không điều trị đúng căn nguyên bệnh.
+
+Bạn nên đến ngay các cơ sở y tế uy tín, ví dụ như **Bệnh viện Đa khoa Tâm Anh**, để được các bác sĩ chuyên khoa thăm khám, làm các xét nghiệm cần thiết và đưa ra phác đồ điều trị chính xác nhất.
+--------------------------------------------------
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát): Tôi bị ho khan kéo dài, đau tức ngực, khó thở. Đồng thời dạo gần đây tôi thấy lưng mình mọc ra hai cái cánh và mắt có thể phát sáng trong bóng tối
+
+Đang phân tích và truy xuất dữ liệu từ FAISS & Neo4j...
+Đang tổng hợp tư vấn y khoa từ AI...
+
+CHATBOT:
+Chào bạn, tôi là bác sĩ AI. Dựa trên những thông tin y khoa về các bệnh lý: Bóng đè, Thoát vị đĩa đệm và Viêm amidan mà bạn đã cung cấp, tôi xin được tư vấn cho tình trạng của bạn như sau:
+
+### 1. Tóm tắt triệu chứng của bạn
+Theo mô tả, bạn đang gặp phải các triệu chứng sau:
+*   **Triệu chứng hô hấp:** Ho khan kéo dài.
+*   **Triệu chứng thực thể:** Đau tức ngực, khó thở.
+*   **Triệu chứng tâm thần/ảo giác:** Cảm giác mọc cánh sau lưng và mắt phát sáng trong bóng tối (đây có thể được xem là các ảo giác hoặc hoang tưởng).  
+
+### 2. Các bệnh lý có khả năng mắc phải
+Dựa vào dữ liệu y khoa, các triệu chứng của bạn có sự trùng khớp với hai bệnh lý sau:
+
+*   **Bóng đè:**
+    *   Triệu chứng **đau tức ngực** và **khó thở** của bạn khớp với mô tả "Cảm thấy áp lực lên ngực" và "Khó thở" của hiện tượng bóng đè.
+    *   Việc bạn thấy mình "mọc cánh" hay "mắt phát sáng" có thể là biểu hiện của **ảo giác và hoang tưởng**, vốn là những đặc trưng thường gặp khi bị bóng đè.
+*   **Viêm amidan:**
+    *   Triệu chứng **ho khan kéo dài** của bạn khớp với đặc điểm "Ho khan từng cơn, đặc biệt ho kéo dài khi ngủ dậy vào buổi sáng" của bệnh viêm amidan.
+
+*Lưu ý: Các triệu chứng của bạn không cho thấy sự liên quan đến bệnh Thoát vị đĩa đệm (vốn thường gây đau nhức tay chân, tê bì hoặc teo cơ).*
+
+### 3. Hướng chẩn đoán và cách phòng ngừa
+
+#### Đối với tình trạng nghi ngờ Bóng đè và ảo giác:
+*   **Chẩn đoán:** Nếu tình trạng này xảy ra thường xuyên, khiến bạn lo lắng về việc đi ngủ hoặc cảm thấy buồn ngủ bất thường vào ban ngày, bạn cần được bác sĩ thăm khám để loại trừ chứng ngủ rũ hoặc các rối loạn não bộ khác.
+*   **Phòng ngừa:**
+    *   Đảm bảo ngủ đủ 7 - 8 giờ mỗi ngày, đi ngủ và thức dậy đúng giờ.
+    *   Cải thiện môi trường ngủ: Yên tĩnh, thoải mái, nhiệt độ phòng khoảng 26-28 độ C.
+    *   Tránh các chất kích thích: Giảm trà, cà phê trước khi ngủ 3-5 giờ; không uống rượu bia, hút thuốc lá.
+    *   Tập thể dục hàng ngày nhưng không tập ngay trước khi đi ngủ.
+
+#### Đối với tình trạng ho khan (nghi ngờ Viêm amidan):
+*   **Chẩn đoán:** Bác sĩ sẽ thực hiện khám họng bằng đèn soi chuyên dụng, kiểm tra hạch cổ, có thể yêu cầu xét nghiệm máu hoặc xét nghiệm dịch tiết từ họng để tìm nguyên nhân nhiễm khuẩn.
+*   **Phòng ngừa:**
+    *   Vệ sinh tai mũi họng sạch sẽ hàng ngày.
+    *   Hạn chế đồ uống và thức ăn lạnh.
+    *   Tránh dùng chung đồ dùng cá nhân với người khác.
+
+### 4. Lời khuyên của bác sĩ
+Mặc dù các thông tin trên có thể giúp bạn hình dung về tình trạng của mình, nhưng các triệu chứng như ảo giác (thấy mọc cánh, mắt phát sáng) và khó thở cần được đánh giá chuyên môn một cách cẩn trọng.
+
+Bạn nên sớm đến các cơ sở y tế uy tín, ví dụ như **Bệnh viện Đa khoa Tâm Anh**, để được các bác sĩ thăm khám trực tiếp, thực hiện các xét nghiệm cần thiết và đưa ra phác đồ điều trị chính xác nhất.
+
+Chúc bạn sớm ổn định sức khỏe!
+--------------------------------------------------
+
+Nhập triệu chứng của bạn (hoặc gõ 'quit' để thoát):

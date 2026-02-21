@@ -1,0 +1,44 @@
+============================================================
+BAO CAO LAM SACH DU LIEU Y TE
+============================================================
+Tong so benh: 673
+
+--- THONG KE ---
+  symptoms: 9383 goc -> 9420 sach (loai -37 = -0.4%)
+  Benh thieu diagnosis: 6
+  Benh thieu prevention: 35
+
+--- BENH KHONG CO TRIEU CHUNG: 0 ---
+
+============================================================
+
+--- MERGE BENH TRUNG ---
+  Merged: Buồng trứng đa nang
+  Merged: Hội chứng ruột kích thích
+  Merged: Suy thận cấp
+  Ket qua: 676 -> 673 benh
+
+--- RE-EXTRACT SYMPTOMS ---
+  Re-extracted: Hội chứng DiGeorge (symptoms: 0)
+  Re-extracted: Rối loạn lưỡng cực (symptoms: 3)
+  Re-extracted: Suy tuyến yên (symptoms: 14)
+  Re-extracted: Tắc ống phóng tinh (symptoms: 1)
+  Tong: 4 benh duoc re-extract
+
+--- BO SUNG TRIEU CHUNG ---
+  Filled: Bệnh giác mạc chóp
+  Filled: Hội chứng DiGeorge
+  Filled: Hội chứng Klinefelter
+  Filled: Nhau cài răng lược
+  Filled: Tắc ruột sơ sinh
+  Filled: Viêm tủy xương
+  Tong: 6 benh duoc bo sung
+
+--- THONG KE SAU XU LY ---
+  Tong so benh: 673
+  Benh thieu trieu chung: 0
+  Benh thieu chan doan: 6
+  Benh thieu phong ngua: 35
+  Benh trung lap con lai: 0
+
+============================================================

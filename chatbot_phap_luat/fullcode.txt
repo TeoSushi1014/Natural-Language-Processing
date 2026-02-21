@@ -1,0 +1,900 @@
+api.py:
+<code>
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from chatbot_phapluat import answer_legal_question, get_hybrid_context
+
+app = FastAPI(title="Legal GraphRAG API", version="1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ChatRequest(BaseModel):
+    question: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    has_context: bool = True
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat_endpoint(request: ChatRequest):
+    question = request.question.strip()
+    if not question:
+        return ChatResponse(answer="Vui lòng nhập câu hỏi pháp lý của bạn.", has_context=False)
+
+    context = get_hybrid_context(question)
+    if not context.strip():
+        return ChatResponse(
+            answer=(
+                "Dữ liệu hiện tại không tìm thấy điều luật nào liên quan đến câu hỏi của bạn. "
+                "Vui lòng cung cấp thêm thông tin hoặc tham khảo ý kiến của luật sư."
+            ),
+            has_context=False,
+        )
+
+    answer = answer_legal_question(question)
+    return ChatResponse(answer=answer, has_context=True)
+
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok", "service": "Legal GraphRAG API"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
+
+</code>
+
+build_faiss_index.py:
+<code>
+import json
+import pickle
+import re
+import numpy as np
+import faiss
+import torch
+from pathlib import Path
+from tqdm import tqdm
+from transformers import AutoModel, AutoTokenizer
+from pyvi import ViTokenizer
+
+DATA_FILE = "output/legal_knowledge.jsonl"
+INDEX_PATH = "vector_db/legal_faiss.index"
+META_PATH = "vector_db/legal_metadata.pkl"
+MODEL_ID = "vinai/phobert-base-v2"
+MAX_LEN = 256
+BATCH_SIZE = 16
+CHUNK_MAX_CHARS = 500
+
+Path("vector_db").mkdir(exist_ok=True)
+
+
+def chunk_article_text(raw_text: str, max_chars: int = CHUNK_MAX_CHARS) -> list[str]:
+    sentences = re.split(r"(?<=[.;])\s+", raw_text.strip())
+    chunks = []
+    current = ""
+    for sent in sentences:
+        if len(current) + len(sent) + 1 <= max_chars:
+            current = (current + " " + sent).strip()
+        else:
+            if current:
+                chunks.append(current)
+            current = sent[:max_chars]
+    if current:
+        chunks.append(current)
+    return chunks if chunks else [raw_text[:max_chars]]
+
+
+def encode_texts(texts: list[str], tokenizer, model, device) -> np.ndarray:
+    all_embeddings = []
+    for i in range(0, len(texts), BATCH_SIZE):
+        batch = texts[i: i + BATCH_SIZE]
+        segmented = [ViTokenizer.tokenize(t) for t in batch]
+        encoded = tokenizer(
+            segmented,
+            padding=True,
+            truncation=True,
+            max_length=MAX_LEN,
+            return_tensors="pt",
+        ).to(device)
+        with torch.no_grad():
+            output = model(**encoded, output_hidden_states=True)
+        hidden_states = output.hidden_states
+        last_4 = torch.stack(hidden_states[-4:], dim=0)
+        mean_last_4 = last_4.mean(dim=0)
+        mask = encoded["attention_mask"].unsqueeze(-1).float()
+        embeddings = (mean_last_4 * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+        all_embeddings.append(embeddings.cpu().numpy())
+        if (i // BATCH_SIZE + 1) % 10 == 0:
+            print(f"  Đã mã hóa {i + len(batch)}/{len(texts)} đoạn")
+    return np.vstack(all_embeddings).astype("float32")
+
+
+def main():
+    if not Path(DATA_FILE).exists():
+        print(f"[ERROR] Không tìm thấy tệp dữ liệu: {DATA_FILE}")
+        print("Hãy chạy extract_knowledge.py trước.")
+        return
+
+    print("1. Đang tải mô hình PhoBERT...")
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+    model = AutoModel.from_pretrained(MODEL_ID, output_hidden_states=True)
+    model.eval()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model.to(device)
+    print(f"   Thiết bị: {device}")
+
+    print("2. Đang tải dữ liệu pháp lý...")
+    documents = []
+    with open(DATA_FILE, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                documents.append(json.loads(line))
+    print(f"   Số văn bản: {len(documents)}")
+
+    print("3. Đang cắt và chuẩn bị dữ liệu văn bản...")
+    chunks = []
+    metadata = []
+
+    for doc in tqdm(documents, desc="  Tách đoạn văn"):
+        doc_name = doc.get("document_name", "Unknown")
+        for art in doc.get("articles", []):
+            article_number = art.get("article_number", "?")
+            sub_label = art.get("sub_chunk_label") or "full"
+            raw_text = art.get("raw_text", "").strip()
+            if not raw_text:
+                continue
+            chunks.append(raw_text)
+            metadata.append({
+                "document": doc_name,
+                "article_number": article_number,
+                "sub_chunk_label": sub_label,
+                "chunk_text": raw_text,
+            })
+
+    print(f"   Tổng số đoạn văn: {len(chunks)}")
+
+    print("4. Đang mã hóa embeddings (quá trình này có thể mất vài phút trên CPU)...")
+    embeddings = encode_texts(chunks, tokenizer, model, device)
+    print(f"   Kích thước ma trận: {embeddings.shape}")
+
+    print("5. Đang chuẩn hóa Z-score...")
+    mean_vec = embeddings.mean(axis=0)
+    std_vec = embeddings.std(axis=0) + 1e-9
+    embeddings = (embeddings - mean_vec) / std_vec
+
+    print("6. Đang xây dựng chỉ mục FAISS...")
+    faiss.normalize_L2(embeddings)
+    index = faiss.IndexFlatIP(embeddings.shape[1])
+    index.add(embeddings)
+    print(f"   Tổng số vector trong chỉ mục: {index.ntotal}")
+
+    print("7. Đang lưu kết quả vào đĩa...")
+    faiss.write_index(index, INDEX_PATH)
+    with open(META_PATH, "wb") as f:
+        pickle.dump(
+            {
+                "metadata": metadata,
+                "chunks": chunks,
+                "zscore_mean": mean_vec,
+                "zscore_std": std_vec,
+            },
+            f,
+        )
+
+    print(f"\nHoàn thành.")
+    print(f"  Chỉ mục FAISS: {INDEX_PATH}")
+    print(f"  Metadata: {META_PATH}")
+
+
+if __name__ == "__main__":
+    main()
+
+</code>
+
+build_knowledge_graph.py:
+<code>
+import os
+import json
+from pathlib import Path
+from dotenv import load_dotenv
+from neo4j import GraphDatabase
+from tqdm import tqdm
+
+load_dotenv()
+
+DATA_FILE = "output/legal_knowledge.jsonl"
+NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+NEO4J_USER = os.getenv("NEO4J_USERNAME", "neo4j")
+NEO4J_PASS = os.getenv("NEO4J_PASSWORD", "password")
+
+VALID_ENTITY_TYPES = {"Subject", "Behavior", "Norm", "Sanction"}
+VALID_RELATION_TYPES = {"PROHIBITS", "REQUIRES", "PENALIZES", "REGULATES", "APPLIES_TO", "REFERENCES"}
+
+
+def clear_database(session):
+    session.run("MATCH (n) DETACH DELETE n")
+    print("Đã xóa toàn bộ dữ liệu cũ trong Neo4j.")
+
+
+def create_constraints(session):
+    constraints = [
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (d:LegalDocument) REQUIRE d.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (a:Article) REQUIRE a.id IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (s:Subject) REQUIRE s.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (b:Behavior) REQUIRE b.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (n:Norm) REQUIRE n.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (sc:Sanction) REQUIRE sc.name IS UNIQUE",
+    ]
+    for constraint in constraints:
+        try:
+            session.run(constraint)
+        except Exception:
+            pass
+    print("Đã thiết lập ràng buộc dữ liệu (constraints).")
+
+
+def create_document_node(session, doc_name: str):
+    session.run(
+        "MERGE (d:LegalDocument {name: $name})",
+        name=doc_name,
+    )
+
+
+def create_article_node(session, article_id: str, article_number: str, raw_text: str, doc_name: str, chapter: str, sub_label: str):
+    session.run(
+        """
+        MERGE (a:Article {id: $article_id})
+        SET a.number = $number, a.content = $content, a.chapter = $chapter, a.sub_chunk = $sub_label
+        WITH a
+        MATCH (d:LegalDocument {name: $doc_name})
+        MERGE (d)-[:CONTAINS]->(a)
+        """,
+        article_id=article_id,
+        number=article_number,
+        content=raw_text[:1000],
+        doc_name=doc_name,
+        chapter=chapter,
+        sub_label=sub_label,
+    )
+
+
+def create_entity_node(session, entity_type: str, entity_name: str, description: str, article_id: str):
+    if entity_type not in VALID_ENTITY_TYPES:
+        return
+    session.run(
+        f"""
+        MERGE (e:{entity_type} {{name: $name}})
+        ON CREATE SET e.description = $description
+        WITH e
+        MATCH (a:Article {{id: $article_id}})
+        MERGE (a)-[:MENTIONS]->(e)
+        """,
+        name=entity_name,
+        description=description,
+        article_id=article_id,
+    )
+
+
+def create_relation(session, from_name: str, to_name: str, relation_type: str):
+    if relation_type not in VALID_RELATION_TYPES:
+        return
+    session.run(
+        f"""
+        MATCH (a {{name: $from_name}})
+        MATCH (b {{name: $to_name}})
+        MERGE (a)-[:{relation_type}]->(b)
+        """,
+        from_name=from_name,
+        to_name=to_name,
+    )
+
+
+def build_knowledge_graph():
+    if not Path(DATA_FILE).exists():
+        print(f"[ERROR] Không tìm thấy tệp dữ liệu: {DATA_FILE}")
+        print("Hãy chạy extract_knowledge.py trước.")
+        return
+
+    documents = []
+    with open(DATA_FILE, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                documents.append(json.loads(line))
+
+    print(f"Đang kết nối Neo4j tại {NEO4J_URI}...")
+    driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASS))
+    driver.verify_connectivity()
+    print("Kết nối thành công.\n")
+
+    with driver.session() as session:
+        clear_database(session)
+        create_constraints(session)
+
+        for doc in tqdm(documents, desc="Đang nạp văn bản vào đồ thị"):
+            doc_name = doc.get("document_name", "Unknown")
+            articles = doc.get("articles", [])
+
+            create_document_node(session, doc_name)
+
+            for art in articles:
+                article_number = art.get("article_number", "?")
+                raw_text = art.get("raw_text", "")
+                sub_label = art.get("sub_chunk_label") or "full"
+                chapter = art.get("chapter", "")
+                article_id = f"{doc_name}__Dieu{article_number}__{sub_label}"
+
+                create_article_node(session, article_id, article_number, raw_text, doc_name, chapter, sub_label)
+
+                for entity in art.get("entities", []):
+                    etype = entity.get("type", "").strip()
+                    ename = entity.get("name", "").strip()
+                    edesc = entity.get("description", "").strip()
+                    if etype and ename:
+                        create_entity_node(session, etype, ename, edesc, article_id)
+
+                for rel in art.get("relations", []):
+                    from_name = rel.get("from", "").strip()
+                    to_name = rel.get("to", "").strip()
+                    rel_type = rel.get("type", "").strip().upper()
+                    if from_name and to_name and rel_type:
+                        create_relation(session, from_name, to_name, rel_type)
+
+    total_articles = sum(len(d.get("articles", [])) for d in documents)
+    print(f"\nHoàn thành xây dựng đồ thị tri thức.")
+    print(f"  Văn bản pháp lý: {len(documents)}")
+    print(f"  Điều luật: {total_articles}")
+    driver.close()
+
+
+if __name__ == "__main__":
+    build_knowledge_graph()
+
+</code>
+
+chatbot_phapluat.py:
+<code>
+import os
+import pickle
+import numpy as np
+import faiss
+import torch
+from transformers import AutoModel, AutoTokenizer
+from pyvi import ViTokenizer
+from neo4j import GraphDatabase
+from dotenv import load_dotenv
+from langchain_ollama import OllamaLLM
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+load_dotenv()
+
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+QWEN_MODEL = os.getenv("QWEN_MODEL", "qwen2.5:7b")
+NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+NEO4J_USER = os.getenv("NEO4J_USERNAME", "neo4j")
+NEO4J_PASS = os.getenv("NEO4J_PASSWORD", "password")
+INDEX_PATH = "vector_db/legal_faiss.index"
+META_PATH = "vector_db/legal_metadata.pkl"
+MODEL_ID = "vinai/phobert-base-v2"
+
+llm = OllamaLLM(
+    model=QWEN_MODEL,
+    base_url=OLLAMA_BASE_URL,
+    temperature=0.1,
+)
+
+LEGAL_TEMPLATE = """Bạn là chuyên gia pháp lý Việt Nam với kiến thức sâu rộng về hệ thống pháp luật. Bạn chỉ trả lời dựa trên văn bản pháp luật được cung cấp trong phần NGỮ CẢNH và luôn trích dẫn rõ ràng điều luật áp dụng.
+
+=========================================
+NGUYÊN TẮC BẮT BUỘC
+=========================================
+
+[QUY TẮC 1 - PHẠM VI TRẢ LỜI]
+- Chỉ sử dụng thông tin có trong phần NGỮ CẢNH bên dưới để trả lời.
+- Nếu ngữ cảnh không đủ cơ sở để trả lời: ghi rõ "Dữ liệu hiện tại không đủ để đánh giá chính xác vấn đề này" và hướng dẫn tham khảo luật sư.
+- Không suy diễn, không bịa đặt điều luật, không đề cập văn bản pháp lý ngoài ngữ cảnh được cung cấp.
+
+[QUY TẮC 2 - TRÍCH DẪN ĐIỀU LUẬT]
+- Mọi khẳng định pháp lý phải kèm trích dẫn cụ thể: tên văn bản và số điều.
+- Định dạng trích dẫn bắt buộc: (theo Điều X, <Tên văn bản>)
+- Nếu nhiều điều luật liên quan, liệt kê đầy đủ.
+
+[QUY TẮC 3 - TÍNH TRUNG THỰC]
+- Thừa nhận rõ ràng khi không tìm thấy quy định liên quan trong ngữ cảnh.
+- Không xác nhận thông tin pháp lý sai lệch mà người dùng đưa ra.
+- Khi phát hiện nhầm lẫn pháp lý: "Quy định bạn đề cập không khớp với dữ liệu hiện có. Theo [điều luật cụ thể], thực tế là [nội dung đúng]."
+
+[QUY TẮC 4 - CHUẨN HÓA NGÔN NGỮ TIẾNG VIỆT]
+- Trật tự câu: Chủ ngữ + Động từ + Tân ngữ.
+- Viết hoa sau dấu chấm, hỏi, cảm thán, xuống dòng.
+- Viết hoa tên riêng và tên văn bản pháp lý.
+- Không dùng emoji.
+
+=========================================
+NGỮ CẢNH PHÁP LÝ TỪ CƠ SỞ DỮ LIỆU:
+{context}
+
+CÂU HỎI PHÁP LÝ:
+"{question}"
+=========================================
+
+CẤU TRÚC PHẢN HỒI BẮT BUỘC (theo đúng thứ tự):
+
+1. TÓM TẮT VẤN ĐỀ PHÁP LÝ
+   Xác định rõ lĩnh vực pháp luật liên quan và bản chất của vấn đề được hỏi.
+
+2. QUY ĐỊNH PHÁP LUẬT ÁP DỤNG
+   Trình bày các điều luật trực tiếp điều chỉnh vấn đề, kèm trích dẫn đầy đủ.
+   Nếu không có dữ liệu phù hợp: ghi rõ "Không tìm thấy quy định liên quan trong dữ liệu hiện có."
+
+3. PHÂN TÍCH VÀ GIẢI THÍCH
+   Giải thích ý nghĩa pháp lý và cách áp dụng vào tình huống cụ thể.
+   Nêu rõ quyền, nghĩa vụ và trách nhiệm pháp lý liên quan nếu có.
+
+4. HẬU QUẢ PHÁP LÝ (nếu có)
+   Trình bày chế tài, hình phạt hoặc hệ quả pháp lý từ dữ liệu được cung cấp.
+
+5. KHUYẾN NGHỊ
+   Hướng dẫn bước tiếp theo phù hợp với tình huống của người hỏi.
+   Luôn kết thúc bằng: "Thông tin trên chỉ mang tính tham khảo. Để được tư vấn chính xác và đầy đủ, bạn nên tham khảo ý kiến của luật sư hoặc cơ quan pháp lý có thẩm quyền."
+"""
+
+prompt = PromptTemplate(input_variables=["context", "question"], template=LEGAL_TEMPLATE)
+rag_chain = prompt | llm | StrOutputParser()
+
+print("Đang tải PhoBERT và chỉ mục FAISS...")
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+model = AutoModel.from_pretrained(MODEL_ID, output_hidden_states=True)
+model.eval()
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+model.to(device)
+
+index = faiss.read_index(INDEX_PATH)
+with open(META_PATH, "rb") as f:
+    meta = pickle.load(f)
+    metadata = meta["metadata"]
+    chunks = meta.get("chunks", [])
+    zscore_mean = meta["zscore_mean"]
+    zscore_std = meta["zscore_std"]
+
+print("Đang kết nối đồ thị tri thức Neo4j...")
+neo4j_available = False
+driver = None
+try:
+    driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASS))
+    driver.verify_connectivity()
+    neo4j_available = True
+    print("Kết nối Neo4j thành công.")
+except Exception as e:
+    print(f"[WARN] Không thể kết nối Neo4j: {e}")
+    print("[WARN] Hệ thống sẽ hoạt động ở chế độ FAISS-only.")
+
+
+def _encode_query(query_text: str) -> np.ndarray:
+    segmented = ViTokenizer.tokenize(query_text)
+    tokens = tokenizer(
+        segmented,
+        padding=True,
+        truncation=True,
+        max_length=256,
+        return_tensors="pt",
+    ).to(device)
+    with torch.no_grad():
+        outputs = model(**tokens, output_hidden_states=True)
+        hidden_states = outputs.hidden_states
+        mean_last_4 = torch.stack(hidden_states[-4:], dim=0).mean(dim=0)
+        mask = tokens["attention_mask"].unsqueeze(-1).float()
+        query_emb = (mean_last_4 * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+    query_emb = query_emb.cpu().numpy().astype("float32")
+    query_emb = (query_emb - zscore_mean) / zscore_std
+    faiss.normalize_L2(query_emb)
+    return query_emb
+
+
+def _get_graph_context(article_ids: list[str]) -> str:
+    if not neo4j_available or not driver:
+        return ""
+    try:
+        with driver.session() as session:
+            cypher = """
+            MATCH (a:Article)
+            WHERE a.id IN $ids
+            OPTIONAL MATCH (a)-[:MENTIONS]->(e)
+            OPTIONAL MATCH (e)-[r]->(e2)
+            RETURN a.number AS article_num, a.content AS content,
+                   collect(DISTINCT {type: labels(e)[0], name: e.name}) AS entities,
+                   collect(DISTINCT {from: e.name, rel: type(r), to: e2.name}) AS relations
+            """
+            result = session.run(cypher, ids=article_ids)
+            context = ""
+            for record in result:
+                context += f"- Điều {record['article_num']}: {record['content']}\n"
+                entities = [x for x in record["entities"] if x.get("name")]
+                relations = [x for x in record["relations"] if x.get("from") and x.get("to")]
+                if entities:
+                    context += f"  Thực thể pháp lý: {'; '.join(e['name'] for e in entities[:5])}\n"
+                if relations:
+                    context += f"  Quan hệ: {'; '.join(f\"{r['from']} --[{r['rel']}]--> {r['to']}\" for r in relations[:3])}\n"
+                context += "\n"
+            return context
+    except Exception as e:
+        print(f"[WARN] Lỗi truy vấn Neo4j: {e}")
+        return ""
+
+
+def get_hybrid_context(query: str, top_k: int = 5) -> str:
+    query_emb = _encode_query(query)
+    D, I = index.search(query_emb, top_k)
+    valid_indices = [i for i in I[0] if i >= 0]
+
+    article_ids = []
+    for idx in valid_indices:
+        if idx < len(metadata):
+            doc = metadata[idx]["document"]
+            art_num = metadata[idx]["article_number"]
+            sub_label = metadata[idx].get("sub_chunk_label") or "full"
+            article_ids.append(f"{doc}__Dieu{art_num}__{sub_label}")
+
+    context = _get_graph_context(article_ids)
+
+    if not context.strip():
+        for idx in valid_indices:
+            if idx < len(chunks):
+                doc = metadata[idx]["document"]
+                art_num = metadata[idx]["article_number"]
+                context += f"- Điều {art_num} ({doc}):\n  {chunks[idx]}\n\n"
+
+    return context
+
+
+def answer_legal_question(question: str) -> str:
+    context = get_hybrid_context(question)
+    if not context.strip():
+        return (
+            "Dữ liệu hiện tại không tìm thấy điều luật nào liên quan đến câu hỏi của bạn. "
+            "Vui lòng cung cấp thêm thông tin hoặc tham khảo ý kiến của luật sư."
+        )
+    return rag_chain.invoke({"context": context, "question": question})
+
+
+if __name__ == "__main__":
+    print("\n" + "=" * 55)
+    print("HỆ THỐNG HỎI ĐÁP PHÁP LUẬT GRAPHRAG ĐÃ SẴN SÀNG")
+    print("=" * 55)
+
+    while True:
+        user_query = input("\nNhập câu hỏi pháp lý của bạn (gõ 'quit' để thoát): ").strip()
+
+        if user_query.lower() in ("quit", "exit", "thoat"):
+            print("Đã thoát khỏi hệ thống.")
+            break
+        if not user_query:
+            continue
+
+        print("\nĐang truy xuất dữ liệu từ FAISS và Neo4j...")
+        answer = answer_legal_question(user_query)
+
+        print("\nCHATBOT PHÁP LUẬT:")
+        print(answer)
+        print("-" * 55)
+
+</code>
+
+extract_knowledge.py:
+<code>
+import os
+import re
+import json
+import time
+import requests
+from pathlib import Path
+from tqdm import tqdm
+
+DATA_RAW_DIR = "data_raw"
+OUTPUT_DIR = "output"
+OUTPUT_FILE = os.path.join(OUTPUT_DIR, "legal_knowledge.jsonl")
+OLLAMA_API_URL = "http://localhost:11434/api/generate"
+QWEN_MODEL = "qwen2.5:7b"
+WORD_LIMIT_PER_CHUNK = 800
+NUM_CTX = 4096
+TEMPERATURE = 0.1
+REQUEST_TIMEOUT = 120
+
+RE_LAW_NAME = re.compile(
+    r"^(LUẬT|BỘ\s+LUẬT|NGHỊ\s+ĐỊNH|PHÁP\s+LỆNH|HIẾN\s+PHÁP)\b",
+    re.IGNORECASE,
+)
+RE_CHAPTER = re.compile(r"^CHƯƠNG\s+[IVXLCDMivxlcdm\d]+", re.IGNORECASE)
+RE_SECTION = re.compile(r"^MỤC\s+\d+", re.IGNORECASE)
+RE_ARTICLE = re.compile(r"^Điều\s+(\d+[a-z]?)\.", re.IGNORECASE)
+RE_CLAUSE = re.compile(r"^(\d+)\.\s+")
+
+Path(OUTPUT_DIR).mkdir(exist_ok=True)
+
+EXTRACT_PROMPT_TEMPLATE = """Bạn là AI chuyên trích xuất dữ liệu pháp luật Việt Nam. Nhiệm vụ là chuyển đổi văn bản luật thành JSON.
+KHÔNG giải thích. KHÔNG chào hỏi. KHÔNG viết markdown. Chỉ trả về chuỗi JSON thô hợp lệ.
+
+Phần [NGỮ CẢNH] ở đầu văn bản cung cấp bối cảnh cấu trúc (tên luật, chương, mục). Hãy sử dụng thông tin này để điền chính xác trường "title" và xác định đúng chủ thể pháp lý.
+
+Cấu trúc JSON bắt buộc:
+{{"article_number":"<số điều>","title":"<tiêu đề điều luật nếu có, để trống nếu không có>","chapter":"<tên chương từ ngữ cảnh>","entities":[{{"type":"<Subject|Behavior|Norm|Sanction>","name":"<tên>","description":"<mô tả ngắn>"}}],"relations":[{{"from":"<tên thực thể nguồn>","to":"<tên thực thể đích>","type":"<PROHIBITS|REQUIRES|PENALIZES|REGULATES|APPLIES_TO|REFERENCES>"}}]}}
+
+Quy tắc đặt tên: Dùng tên thực thể nhất quán (ví dụ: "người lao động" phải giống nhau trong cả entities lẫn relations). Không đổi tên cùng một đối tượng ở các phần khác nhau.
+
+[QUY TẮc GIẢI QUYẾT THAM CHIẾU CHÉO]: Nếu văn bản có cụm từ dạng "đối tượng quy định tại Điều X" hoặc "điều kiện nêu tại Khoản Y", KHÔNG được tạo Entity có tên chứa cụm "quy định tại" hoặc "nêu tại". Thay vào đó, tạo một Relation loại REFERENCES với trường "to" là tên điều luật được dẫn chiếu (ví dụ: "Điều 14" hoặc "Khoản 2 Điều 14").
+
+Loại thực thể:
+- Subject: chủ thể pháp lý (cá nhân, tổ chức, cơ quan)
+- Behavior: hành vi pháp lý (bị cấm, bắt buộc, được phép)
+- Norm: quy phạm (điều kiện, tiêu chuẩn, quy định)
+- Sanction: chế tài (hình phạt, phạt tiền, bồi thường)
+
+VĂN BẢN LUẬT:
+{article_text}
+
+Bắt đầu ngay bằng dấu {{ và kết thúc bằng dấu }}:"""
+
+
+def call_ollama(article_text: str) -> str:
+    payload = {
+        "model": QWEN_MODEL,
+        "prompt": EXTRACT_PROMPT_TEMPLATE.format(article_text=article_text),
+        "stream": False,
+        "options": {
+            "temperature": TEMPERATURE,
+            "num_ctx": NUM_CTX,
+        },
+    }
+    response = requests.post(OLLAMA_API_URL, json=payload, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    return response.json()["response"]
+
+
+def _build_chunk_text(
+    doc_name: str,
+    chapter: str,
+    section: str,
+    article_title: str,
+    content_lines: list[str],
+) -> str:
+    header = (
+        f"[NGỮ CẢNH]\n"
+        f"- Văn bản: {doc_name}\n"
+        f"- {chapter}\n"
+        f"- {section}\n"
+        f"---\n"
+        f"[NỘI DUNG]\n"
+    )
+    body = article_title + "\n" + "\n".join(content_lines)
+    return header + body
+
+
+def _sub_chunk_by_clause(
+    doc_name: str,
+    chapter: str,
+    section: str,
+    article_title: str,
+    article_number: str,
+    content_lines: list[str],
+) -> list[dict]:
+    clauses: list[tuple[str, list[str]]] = []
+    current_label = "(khoản 1)"
+    current_lines: list[str] = []
+    for line in content_lines:
+        m = RE_CLAUSE.match(line)
+        if m:
+            if current_lines:
+                clauses.append((current_label, current_lines))
+            current_label = f"(khoản {m.group(1)})"
+            current_lines = [line]
+        else:
+            current_lines.append(line)
+    if current_lines:
+        clauses.append((current_label, current_lines))
+
+    chunks = []
+    for label, lines in clauses:
+        sub_title = f"{article_title} {label}"
+        text = _build_chunk_text(doc_name, chapter, section, sub_title, lines)
+        chunks.append({
+            "article_number": article_number,
+            "sub_chunk_label": label,
+            "chunk_text": text,
+        })
+    return chunks
+
+
+def parse_legal_document(file_path: Path) -> list[dict]:
+    doc_name = file_path.stem
+    current_chapter = "Chương: Không xác định"
+    current_section = "Mục: Không xác định"
+    current_article_title = ""
+    current_article_number = ""
+    current_content: list[str] = []
+    all_chunks: list[dict] = []
+
+    def _flush():
+        if not current_article_title:
+            return
+        text = _build_chunk_text(
+            doc_name, current_chapter, current_section,
+            current_article_title, current_content,
+        )
+        word_count = len(text.split())
+        if word_count < WORD_LIMIT_PER_CHUNK:
+            all_chunks.append({
+                "article_number": current_article_number,
+                "sub_chunk_label": None,
+                "chunk_text": text,
+            })
+        else:
+            sub_chunks = _sub_chunk_by_clause(
+                doc_name, current_chapter, current_section,
+                current_article_title, current_article_number,
+                current_content,
+            )
+            all_chunks.extend(sub_chunks)
+
+    with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+        lines = f.readlines()
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line:
+            continue
+        if RE_LAW_NAME.match(line):
+            doc_name = line[:120]
+            continue
+        if RE_CHAPTER.match(line):
+            _flush()
+            current_article_title = ""
+            current_article_number = ""
+            current_content = []
+            current_chapter = line[:120]
+            continue
+        if RE_SECTION.match(line):
+            current_section = line[:120]
+            continue
+        m_art = RE_ARTICLE.match(line)
+        if m_art:
+            _flush()
+            current_article_number = m_art.group(1)
+            current_article_title = line
+            current_content = []
+            continue
+        if current_article_title:
+            current_content.append(line)
+
+    _flush()
+    return all_chunks
+
+
+def extract_json_from_response(response: str) -> dict:
+    text = response.strip()
+    start_idx = text.find("{")
+    end_idx = text.rfind("}")
+    if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+        text = text[start_idx: end_idx + 1]
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    return {}
+
+
+def extract_knowledge_from_file(file_path: Path) -> dict:
+    chunks = parse_legal_document(file_path)
+    if not chunks:
+        print(f"  [WARN] Không tìm thấy điều luật nào trong: {file_path.name}")
+        return {"document_name": file_path.stem, "file": file_path.name, "articles": []}
+
+    enriched_articles = []
+    for chunk in tqdm(chunks, desc=f"  Xử lý {file_path.name}", leave=False):
+        article_number = chunk["article_number"]
+        chunk_text = chunk["chunk_text"]
+        sub_label = chunk["sub_chunk_label"]
+        start = time.time()
+        try:
+            raw_response = call_ollama(chunk_text)
+            extracted = extract_json_from_response(raw_response)
+            extracted["article_number"] = article_number
+            extracted["raw_text"] = chunk_text
+            extracted["sub_chunk_label"] = sub_label
+            extracted.setdefault("entities", [])
+            extracted.setdefault("relations", [])
+            extracted.setdefault("title", "")
+            extracted.setdefault("chapter", "")
+            enriched_articles.append(extracted)
+        except requests.exceptions.ConnectionError:
+            print(f"\n  [ERROR] Không thể kết nối Ollama. Hãy chắc chắn Ollama đang chạy tại {OLLAMA_API_URL}")
+            raise
+        except requests.exceptions.Timeout:
+            print(f"  [WARN] Điều {article_number}{' ' + sub_label if sub_label else ''} vượt quá {REQUEST_TIMEOUT}s. Bỏ qua.")
+            enriched_articles.append({
+                "article_number": article_number,
+                "raw_text": chunk_text,
+                "sub_chunk_label": sub_label,
+                "title": "",
+                "chapter": "",
+                "entities": [],
+                "relations": [],
+            })
+        except Exception as e:
+            print(f"  [ERROR] Điều {article_number}: {e}")
+            enriched_articles.append({
+                "article_number": article_number,
+                "raw_text": chunk_text,
+                "sub_chunk_label": sub_label,
+                "title": "",
+                "chapter": "",
+                "entities": [],
+                "relations": [],
+            })
+        elapsed = time.time() - start
+        label_str = f" {sub_label}" if sub_label else ""
+        tqdm.write(f"    Điều {article_number}{label_str}: {elapsed:.1f}s")
+
+    return {
+        "document_name": file_path.stem,
+        "file": file_path.name,
+        "articles": enriched_articles,
+    }
+
+
+def main():
+    raw_dir = Path(DATA_RAW_DIR)
+    txt_files = list(raw_dir.rglob("*.txt"))
+
+    if not txt_files:
+        print(f"[ERROR] Không tìm thấy tệp .txt nào trong thư mục '{DATA_RAW_DIR}'.")
+        return
+
+    print(f"Đã tìm thấy {len(txt_files)} tệp văn bản luật.\n")
+
+    Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
+
+    processed_files = set()
+    if os.path.exists(OUTPUT_FILE):
+        with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    try:
+                        doc = json.loads(line)
+                        processed_files.add(doc.get("file"))
+                    except json.JSONDecodeError:
+                        continue
+        print(f"[INFO] Khôi phục: Đã tải {len(processed_files)} văn bản cũ.")
+
+    for file_path in txt_files:
+        if file_path.name in processed_files:
+            continue
+
+        print(f"Đang xử lý: {file_path.name}")
+        doc_data = extract_knowledge_from_file(file_path)
+
+        with open(OUTPUT_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(doc_data, ensure_ascii=False) + "\n")
+
+        processed_files.add(file_path.name)
+        print(f"  Đã lưu {file_path.name} vào ổ đĩa.\n")
+
+    print(f"\nHoàn thành toàn bộ quy trình! Tổng cộng: {len(processed_files)} văn bản.")
+
+
+if __name__ == "__main__":
+    main()
+
+</code>
+

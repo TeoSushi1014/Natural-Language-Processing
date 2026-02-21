@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IDEs & editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Raw legal document corpus (large dataset, not tracked)
+chatbot_phap_luat/data_raw/
+
+# Large binary / vector DB files
+*.index
+*.bin
+*.pkl
+*.npy
+vector_db/
+
+# Secrets & credentials
+*.env
+.env.*
+secrets.json
+config_secret.py
+
+# Logs
+*.log
+
+# Node modules (frontend)
+node_modules/
+.next/
+out/
+.turbo/

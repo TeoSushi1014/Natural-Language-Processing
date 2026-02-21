@@ -1,0 +1,21 @@
+# --- Giai đoạn 2: Trích xuất tri thức (extract_knowledge.py) ---
+requests>=2.31.0
+tqdm>=4.65.0
+
+# --- Giai đoạn 3-4: Đồ thị + FAISS + Chatbot ---
+neo4j>=5.0.0
+faiss-cpu>=1.7.4
+transformers>=4.35.0
+torch>=2.0.0
+pyvi>=0.1.1
+numpy>=1.24.0
+sentencepiece>=0.1.99
+
+# --- Giai đoạn 4: Chuỗi RAG (chatbot_phapluat.py, api.py) ---
+langchain>=0.3.0
+langchain-community>=0.3.0
+langchain-ollama>=0.2.0
+python-dotenv>=1.0.0
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.0.0
